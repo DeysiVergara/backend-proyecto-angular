@@ -1,11 +1,13 @@
+// src/routes/categorias.routes.js
 import { Router } from "express";
 import {
   crearCategoria,
-  listarCategorias,
+  getCategorias,
 } from "../controllers/categorias.controller.js";
 
 const router = Router();
-router.get("/", listarCategorias);
+
+router.get("/", getCategorias);
 router.post("/", crearCategoria);
 
 export default router;

@@ -1,36 +1,58 @@
-import { pool } from "../db.js";
+// src/controllers/categorias.controller.js
+import { pool } from "../db.js"; // 👈 AJUSTA ESTE IMPORT SI TU ARCHIVO SE LLAMA DISTINTO
 
-export async function crearCategoria(req, res, next) {
-  try {
-    const { nombre, descripcion, tipo } = req.body;
-    if (!nombre) return res.status(400).json({ error: "nombre es requerido" });
-
-    const [result] = await pool.execute(
-      `INSERT INTO categorias (nombre, descripcion, tipo) VALUES (?,?,?)`,
-      [nombre, descripcion ?? null, tipo ?? null]
-    );
-
-    const [rows] = await pool.query(
-      `SELECT id, nombre, descripcion, tipo FROM categorias WHERE id = ?`,
-      [result.insertId]
-    );
-    res.status(201).json(rows[0]);
-  } catch (e) {
-    // clave duplicada
-    if (e.code === "ER_DUP_ENTRY") {
-      return res.status(409).json({ error: "La categoría ya existe" });
-    }
-    next(e);
-  }
-}
-
-export async function listarCategorias(_req, res, next) {
+// =============================================
+// GET /categorias
+// =============================================
+export const getCategorias = async (req, res) => {
   try {
     const [rows] = await pool.query(
-      `SELECT id, nombre, descripcion, tipo FROM categorias ORDER BY nombre`
+      `SELECT id, nombre, tipo, prefijo_codigo, imagen
+      FROM categorias_equipo
+      ORDER BY nombre ASC`
     );
-    res.json(rows);
-  } catch (e) {
-    next(e);
+
+    const categorias = rows.map((cat) => ({
+      ...cat,
+      // ajusta la ruta según dónde tengas las imágenes en Angular
+      imagen_url: `/assets/img/categorias/${cat.imagen}`,
+    }));
+
+    return res.json(categorias);
+  } catch (error) {
+    console.error("Error al obtener categorías:", error);
+    return res.status(500).json({
+      message: "Error interno del servidor al obtener categorías",
+      error: error.message,
+    });
   }
-}
+};
+
+// =============================================
+// POST /categorias (opcional)
+// =============================================
+export const crearCategoria = async (req, res) => {
+  try {
+    const { nombre, tipo, prefijo_codigo, imagen } = req.body;
+
+    const [result] = await pool.query(
+      `INSERT INTO categorias_equipo (nombre, tipo, prefijo_codigo, imagen)
+      VALUES (?, ?, ?, ?)`,
+      [nombre, tipo, prefijo_codigo, imagen]
+    );
+
+    return res.status(201).json({
+      id: result.insertId,
+      nombre,
+      tipo,
+      prefijo_codigo,
+      imagen,
+    });
+  } catch (error) {
+    console.error("Error al crear la categoría:", error);
+    return res.status(500).json({
+      message: "Error al crear categoría",
+      error: error.message,
+    });
+  }
+};
